@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Threads/X 投稿プロンプトジェネレーター｜AIクリエイターズ</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700&family=Space+Mono:wght@400;700&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0D0D0D;
+  --surface: #141414;
+  --border: #222;
+  --border-hover: #444;
+  --accent: #2EC4A0;
+  --accent2: #FF6B35;
+  --text: #E8E8E8;
+  --text-sub: #888;
+  --text-dim: #444;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans JP', sans-serif;
+  min-height: 100vh;
+  padding: 0 0 80px;
+}
+
+/* Header */
+.header {
+  padding: 32px 20px 24px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 32px;
+}
+.header-eyebrow {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: var(--accent);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.header h1 {
+  font-size: clamp(18px, 4vw, 26px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 6px;
+}
+.header p {
+  font-size: 13px;
+  color: var(--text-sub);
+  font-weight: 300;
+}
+
+/* Layout */
+.container {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+/* Section */
+.section {
+  margin-bottom: 24px;
+}
+.section-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: var(--accent);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* Chip grid */
+.chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  padding: 7px 14px;
+  border-radius: 100px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-sub);
+  font-size: 13px;
+  font-family: 'Noto Sans JP', sans-serif;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+  white-space: nowrap;
+}
+.chip:hover {
+  border-color: var(--border-hover);
+  color: var(--text);
+}
+.chip.selected {
+  border-color: var(--accent);
+  background: rgba(46,196,160,0.12);
+  color: var(--accent);
+}
+.chip.selected-orange {
+  border-color: var(--accent2);
+  background: rgba(255,107,53,0.12);
+  color: var(--accent2);
+}
+
+/* Generate button */
+.generate-btn {
+  width: 100%;
+  padding: 16px;
+  background: var(--accent);
+  color: #0D0D0D;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: 'Noto Sans JP', sans-serif;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.1s;
+  margin-top: 8px;
+  letter-spacing: 0.05em;
+}
+.generate-btn:hover { opacity: 0.85; }
+.generate-btn:active { transform: scale(0.98); }
+.generate-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+/* Output */
+.output-area {
+  display: none;
+  margin-top: 28px;
+}
+.output-area.visible { display: block; }
+
+.output-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.output-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.output-title {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  color: var(--text-sub);
+  letter-spacing: 0.1em;
+}
+.copy-btn {
+  padding: 5px 14px;
+  border-radius: 100px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-sub);
+  font-size: 12px;
+  font-family: 'Noto Sans JP', sans-serif;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.copy-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.copy-btn.copied {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.output-text {
+  padding: 20px;
+  font-size: 13.5px;
+  line-height: 1.9;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-weight: 300;
+  min-height: 120px;
+}
+
+/* Tag display */
+.selected-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+  min-height: 28px;
+}
+.tag {
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-family: 'Space Mono', monospace;
+}
+.tag-green { background: rgba(46,196,160,0.15); color: var(--accent); border: 1px solid rgba(46,196,160,0.3); }
+.tag-orange { background: rgba(255,107,53,0.15); color: var(--accent2); border: 1px solid rgba(255,107,53,0.3); }
+
+/* Divider */
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 28px 0;
+}
+
+/* Hint */
+.hint {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-top: 8px;
+  font-weight: 300;
+}
+
+@media (max-width: 480px) {
+  .chip { font-size: 12px; padding: 6px 12px; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-eyebrow">AIクリエイターズ</div>
+  <h1>Threads / X 投稿プロンプトジェネレーター</h1>
+  <p>条件を選ぶだけでClaude用プロンプトを自動生成</p>
+</div>
+
+<div class="container">
+
+  <!-- ① プラットフォーム -->
+  <div class="section">
+    <div class="section-label">01 プラットフォーム</div>
+    <div class="chip-grid" id="platform">
+      <div class="chip" data-group="platform" data-value="Threads（文字数制限なし）">Threads</div>
+      <div class="chip" data-group="platform" data-value="X（140文字以内）">X（旧Twitter）</div>
+      <div class="chip" data-group="platform" data-value="ThreadsとX両方（Xは140字に収める）">両方</div>
+    </div>
+  </div>
+
+  <!-- ② ジャンル -->
+  <div class="section">
+    <div class="section-label">02 ジャンル</div>
+    <div class="chip-grid" id="genre">
+      <div class="chip" data-group="genre" data-value="AI活用・副業">AI活用・副業</div>
+      <div class="chip" data-group="genre" data-value="ChatGPT・Claude Tips">ChatGPT・Claude Tips</div>
+      <div class="chip" data-group="genre" data-value="YouTube自動化・動画制作">YouTube自動化</div>
+      <div class="chip" data-group="genre" data-value="ライティング・文章術">ライティング</div>
+      <div class="chip" data-group="genre" data-value="マネタイズ・収益化">マネタイズ</div>
+      <div class="chip" data-group="genre" data-value="副業初心者向け情報発信">副業初心者向け</div>
+      <div class="chip" data-group="genre" data-value="日常のAI活用体験談">AI体験談</div>
+      <div class="chip" data-group="genre" data-value="フリーランス・個人事業">フリーランス</div>
+    </div>
+  </div>
+
+  <!-- ③ 投稿フォーマット -->
+  <div class="section">
+    <div class="section-label">03 投稿フォーマット</div>
+    <div class="chip-grid" id="format">
+      <div class="chip" data-group="format" data-value="実体験・失敗談ベースのリアルな話">実体験・失敗談</div>
+      <div class="chip" data-group="format" data-value="「〇〇な人へ」語りかけ型">語りかけ型</div>
+      <div class="chip" data-group="format" data-value="箇条書きTips（3〜5個）">Tips箇条書き</div>
+      <div class="chip" data-group="format" data-value="ビフォーアフター型（〜が〜になった）">ビフォーアフター</div>
+      <div class="chip" data-group="format" data-value="数字で引きつける型（〇日で〇〇など）">数字で引きつける</div>
+      <div class="chip" data-group="format" data-value="問いかけ型（〜って知ってた？）">問いかけ型</div>
+      <div class="chip" data-group="format" data-value="ランキング・比較型">ランキング・比較</div>
+    </div>
+  </div>
+
+  <!-- ④ トーン -->
+  <div class="section">
+    <div class="section-label">04 トーン</div>
+    <div class="chip-grid" id="tone">
+      <div class="chip" data-group="tone" data-value="親しみやすく・フランクに">フランク</div>
+      <div class="chip" data-group="tone" data-value="真剣・本音ベースで">本音ベース</div>
+      <div class="chip" data-group="tone" data-value="テンション高めで元気に">元気・明るい</div>
+      <div class="chip" data-group="tone" data-value="落ち着いた解説系で">落ち着いた解説</div>
+      <div class="chip" data-group="tone" data-value="共感重視・やさしく">共感重視</div>
+    </div>
+  </div>
+
+  <!-- ⑤ 本数 -->
+  <div class="section">
+    <div class="section-label">05 生成本数</div>
+    <div class="chip-grid" id="count">
+      <div class="chip" data-group="count" data-value="1本">1本</div>
+      <div class="chip" data-group="count" data-value="3本">3本</div>
+      <div class="chip" data-group="count" data-value="5本">5本</div>
+      <div class="chip" data-group="count" data-value="10本">10本</div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- 選択中タグ表示 -->
+  <div class="selected-tags" id="selectedTags"></div>
+
+  <!-- 生成ボタン -->
+  <button class="generate-btn" id="generateBtn" onclick="generatePrompt()" disabled>
+    条件を選んでプロンプトを生成
+  </button>
+  <p class="hint">生成されたプロンプトをそのままClaudeに貼るだけでOK</p>
+
+  <!-- 出力エリア -->
+  <div class="output-area" id="outputArea">
+    <div class="output-box">
+      <div class="output-header">
+        <span class="output-title">GENERATED PROMPT</span>
+        <button class="copy-btn" id="copyBtn" onclick="copyPrompt()">コピー</button>
+      </div>
+      <div class="output-text" id="outputText"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const selections = {
+  platform: null,
+  genre: null,
+  format: null,
+  tone: null,
+  count: null,
+};
+
+const colorMap = {
+  platform: 'selected',
+  genre: 'selected',
+  format: 'selected-orange',
+  tone: 'selected',
+  count: 'selected-orange',
+};
+
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    const group = chip.dataset.group;
+    // 同グループの選択解除
+    document.querySelectorAll(`.chip[data-group="${group}"]`).forEach(c => {
+      c.classList.remove('selected', 'selected-orange');
+    });
+    selections[group] = chip.dataset.value;
+    chip.classList.add(colorMap[group]);
+    updateUI();
+  });
+});
+
+function updateUI() {
+  // タグ表示
+  const tagArea = document.getElementById('selectedTags');
+  tagArea.innerHTML = '';
+  const labelMap = { platform: 'PF', genre: 'ジャンル', format: 'フォーマット', tone: 'トーン', count: '本数' };
+  const colorClass = { platform: 'tag-green', genre: 'tag-green', format: 'tag-orange', tone: 'tag-green', count: 'tag-orange' };
+  Object.entries(selections).forEach(([key, val]) => {
+    if (val) {
+      const tag = document.createElement('span');
+      tag.className = `tag ${colorClass[key]}`;
+      tag.textContent = `${labelMap[key]}: ${val}`;
+      tagArea.appendChild(tag);
+    }
+  });
+
+  // ボタン活性化
+  const allSelected = Object.values(selections).every(v => v !== null);
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = !allSelected;
+  btn.textContent = allSelected ? 'プロンプトを生成する →' : '条件を選んでプロンプトを生成';
+}
+
+function generatePrompt() {
+  const { platform, genre, format, tone, count } = selections;
+
+  const prompt = `あなたはSNSの投稿文ライターです。以下の条件で投稿文を${count}作成してください。
+
+【プラットフォーム】
+${platform}
+
+【ジャンル】
+${genre}
+
+【フォーマット】
+${format}
+
+【トーン・文体】
+${tone}
+
+【重要な条件】
+- 実際にAI副業を実践している人間のリアルな視点で書く
+- 「綺麗すぎる成功談」ではなく、試行錯誤や正直な気づきを入れる
+- 読んだ人が「わかる！」「やってみたい！」と思える内容にする
+- ハッシュタグは不要
+- 各投稿は番号（1. 2. 3...）で区切る
+${platform.includes('X') ? '- X用は必ず140文字以内に収める' : ''}
+
+では、投稿文を${count}作成してください。`;
+
+  document.getElementById('outputText').textContent = prompt;
+  const outputArea = document.getElementById('outputArea');
+  outputArea.classList.add('visible');
+  outputArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  // コピーボタンリセット
+  const copyBtn = document.getElementById('copyBtn');
+  copyBtn.textContent = 'コピー';
+  copyBtn.classList.remove('copied');
+}
+
+function copyPrompt() {
+  const text = document.getElementById('outputText').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = 'コピーしました！';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = 'コピー';
+      btn.classList.remove('copied');
+    }, 2000);
+  });
+}
+</script>
+
+</body>
+</html>
